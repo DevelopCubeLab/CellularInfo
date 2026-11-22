@@ -108,6 +108,7 @@ typedef struct {
 -(void)getActiveContextsWithCallback:(/*^block*/id)arg1 ;
 - (CTXPCServiceSubscriptionContext *)getPreferredDataSubscriptionContextSync:(NSError **)error; // 获取当前的数据卡context
 - (CTXPCServiceSubscriptionContext *)getUserDefaultVoiceSubscriptionContext:(NSError **)error API_AVAILABLE(ios(13.0)); // 获取默认语音号码的Context
+- (BOOL)hasCellularAndValidContext:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_DEPRECATED("Deprecated", ios(15.0, 16.0)); // 获取是否有效的Context 短命的API iOS 15引入 iOS 16就被移除了
 -(void)getCurrentDataSubscriptionContext:(/*^block*/id)arg1 ;
 -(CTXPCServiceSubscriptionContext *)getCurrentDataSubscriptionContextSync:(id*)error; // 获取当前正在使用的数据卡的context
 - (CTXPCServiceSubscriptionInfo *)getSubscriptionInfoWithError:(NSError **)error; // 获取的是CTXPCServiceSubscriptionInfo 内部包含[CTXPCServiceSubscriptionContext]列表 context是完整的
@@ -124,9 +125,9 @@ typedef struct {
 -(id)private_getActiveConnections:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error;
 -(NSString *)getTypeAllocationCode:(CTServiceDescriptor *)descriptor error:(NSError **)error API_AVAILABLE(ios(13.0)); // 获取当前卡槽使用的Type Allocation Code 就是IMEI前8位
 -(NSString *)getLocalizedOperatorName:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error; // 获取网络名称 同步方法
-- (void)copyLocalizedOperatorName:(CTXPCServiceSubscriptionContext *)context completion:(void (^)(id result))completion; // 获取网络名称 异步方法
--(NSString *)getOperatorName:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_AVAILABLE(ios(16.0)); // 获取网络名称 跟上面的方法获取的是一样的内容
--(void)copyOperatorName:(id)arg1 completion:(/*^block*/id)arg2 ;
+- (void)copyLocalizedOperatorName:(CTXPCServiceSubscriptionContext *)context completion:(void (^)(NSString *localizedOperatorName, NSError *error))completion; // 获取网络名称 异步方法
+-(NSString *)getOperatorName:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_AVAILABLE(ios(16.0)); // 获取网络名称 跟上面的方法获取的是一样的内容 同步方法
+-(void)copyOperatorName:(CTXPCServiceSubscriptionContext *)context completion:(void (^)(NSString *operatorName, NSError *error))completion; // 获取网络名称 异步方法
 -(NSString *)getEnglishCarrierNameFor:(NSString *)operatorName error:(NSError **)error API_AVAILABLE(ios(15.0)); // 获取运营商的英文名
 - (void)copyAbbreviatedOperatorName:(CTXPCServiceSubscriptionContext *)context completion:(void (^)(NSString *operatorName, NSError *error))completion; // 获取网络名称的简写
 -(CTBandInfo *)getBandInfo:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_AVAILABLE(ios(14.0)); // 获取基带中的频段信息
@@ -738,7 +739,7 @@ typedef struct {
 - (void)getRegulatedRatsUserPreference:(CTXPCServiceSubscriptionContext *)context completion:(id /* block */)completion API_AVAILABLE(ios(26.0));
 - (BOOL)getRegulatedRatsUserPreferenceSync:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_AVAILABLE(ios(26.0));
 - (void)getTravelInfoForIccid:(id)iccid completion:(id /* block */)completion API_AVAILABLE(ios(26.0));
-- (id)getSupportsTARandomization:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_AVAILABLE(ios(26.0));
+- (NSNumber *)getSupportsTARandomization:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_AVAILABLE(ios(26.0));
 - (id)getTARandomizationSetting:(CTXPCServiceSubscriptionContext *)context error:(NSError **)error API_AVAILABLE(ios(26.0));
 
 // 扩展CoreTelephony的方法

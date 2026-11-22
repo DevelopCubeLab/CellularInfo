@@ -1,6 +1,6 @@
 Package: com.developlab.cellularinfo
 Name: CellularInfo
-Version: 1.1.2
+Version: 1.1.3
 Architecture: iphoneos-arm
 Description: Cellular information
 Maintainer: developlab

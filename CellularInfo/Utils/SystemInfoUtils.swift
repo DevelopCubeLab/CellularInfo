@@ -243,10 +243,19 @@ class SystemInfoUtils {
             return nil
         }
 
-        // 先尝试直接获取 `zHeENZu+wbg7PUprwNwBWg`
-        if let regionCode = cacheExtra["zHeENZu+wbg7PUprwNwBWg"] as? String {
-            if isValidRegionCode(regionCode) {
-                return regionCode
+        if #available(iOS 27.0, *) {
+            // iOS 27开始放弃了旧字段获取 `yK+xavymRGZ3xWc1tb8XDg`
+            if let regionCode = cacheExtra["yK+xavymRGZ3xWc1tb8XDg"] as? String {
+                if isValidRegionCode(regionCode) {
+                    return regionCode
+                }
+            }
+        } else {
+            // 旧版系统获取 `zHeENZu+wbg7PUprwNwBWg`
+            if let regionCode = cacheExtra["zHeENZu+wbg7PUprwNwBWg"] as? String {
+                if isValidRegionCode(regionCode) {
+                    return regionCode
+                }
             }
         }
 
@@ -261,7 +270,7 @@ class SystemInfoUtils {
 
     // 匹配设备发售型号格式
     private static func isValidRegionCode(_ code: String) -> Bool {
-        let pattern = "^[A-Z]{2}/A$"  // 匹配 XX/A 格式，例如 CH/A、LL/A、ZA/A
+        let pattern = "^[A-Z]{1,2}/A$"
         return code.range(of: pattern, options: .regularExpression) != nil
     }
 

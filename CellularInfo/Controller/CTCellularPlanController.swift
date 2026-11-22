@@ -111,7 +111,7 @@ class CTCellularPlanController {
     /// 3. type为3
     func getPlanIsAppleSIM(ICCID: String?) -> Bool {
         if let ICCID = ICCID {
-            if CellularDataController.instance.getDeviceType() == .pad {
+            if CellularDataController.instance.getDeviceType() ?? UIDevice.current.userInterfaceIdiom == .pad {
                 if #unavailable(iOS 18.0) {
                     if let plan = getCellularPlanBy(ICCID: ICCID) {
                         return plan.type == 3

@@ -136,6 +136,8 @@ class CellularDataController {
                 if let deviceType = coreTelephonyController.getDeviceType() {
                     self.deviceTypeBaseBand = deviceType // 缓存
                     return deviceType
+                } else {
+                    self.deviceTypeBaseBand = .unspecified
                 }
             }
         }
@@ -213,6 +215,7 @@ class CellularDataController {
     
     /// 获取是否为iPad蜂窝版并且蜂窝数据已关闭
     /// 因为iPad蜂窝版关闭蜂窝数据=iPhone讲这个蜂窝数据卡关闭，因此额外判断下
+    /// 没有EID的设备判断可能会被Hook
     func getPadTurnOffCellularData() -> Bool {
         var isPad = false
 
@@ -5318,10 +5321,10 @@ class CellularDataController {
                     text: String.localizedStringWithFormat(NSLocalizedString("CellularDataStatus", comment: ""), dataStatus),
                     isConfidential: false
                 )
-            } catch {
+            } catch let error as NSError {
                 return InfoItem(
                     id: CoreTelephonyRAWItemID.dataStatus,
-                    text: String.localizedStringWithFormat(NSLocalizedString("CellularDataStatus", comment: ""), NSLocalizedString("NoPermission", comment: "")),
+                    text: String.localizedStringWithFormat(NSLocalizedString("CellularDataStatus", comment: ""), String.localizedStringWithFormat(NSLocalizedString("ErrorWithCodeReason", comment: ""), error.code ,error.localizedDescription)),
                     isConfidential: false
                 )
             }
@@ -5346,10 +5349,10 @@ class CellularDataController {
                         text: String.localizedStringWithFormat(NSLocalizedString("InternetConnectionState", comment: ""),  NSLocalizedString("Unknown", comment: "未知"))
                     )
                 }
-            } catch {
+            } catch let error as NSError {
                 return InfoItem(
                     id: CoreTelephonyRAWItemID.internetConnection,
-                    text: String.localizedStringWithFormat(NSLocalizedString("InternetConnectionState", comment: ""), NSLocalizedString("NoPermission", comment: ""))
+                    text: String.localizedStringWithFormat(NSLocalizedString("InternetConnectionState", comment: ""), String.localizedStringWithFormat(NSLocalizedString("ErrorWithCodeReason", comment: ""), error.code ,error.localizedDescription))
                 )
             }
         }
@@ -5375,10 +5378,15 @@ class CellularDataController {
                 text: String.localizedStringWithFormat(NSLocalizedString("DataBearer", comment: ""), String(dataBearer))
             )
         } catch let error as NSError {
-            if error.code == 13 {
+            if error.code == 13 { // 无权限
                 return InfoItem(
                     id: CoreTelephonyRAWItemID.dataBearer,
                     text: String.localizedStringWithFormat(NSLocalizedString("DataBearer", comment: ""), NSLocalizedString("NoPermission", comment: ""))
+                )
+            } else if error.code == 35 { // 无SIM卡
+                return InfoItem(
+                    id: CoreTelephonyRAWItemID.dataBearer,
+                    text: String.localizedStringWithFormat(NSLocalizedString("DataBearer", comment: ""), NSLocalizedString("NoSIM", comment: ""))
                 )
             } else {
                 return InfoItem(
@@ -5421,10 +5429,10 @@ class CellularDataController {
                     text: String.localizedStringWithFormat(NSLocalizedString("TetheringStatus", comment: ""), tetheringStatus),
                     isConfidential: true
                 )
-            } catch {
+            } catch let error as NSError {
                 return InfoItem(
                     id: CoreTelephonyRAWItemID.tetheringStatus,
-                    text: String.localizedStringWithFormat(NSLocalizedString("TetheringStatus", comment: ""), NSLocalizedString("NoPermission", comment: "")),
+                    text: String.localizedStringWithFormat(NSLocalizedString("TetheringStatus", comment: ""), String.localizedStringWithFormat(NSLocalizedString("ErrorWithCodeReason", comment: ""), error.code ,error.localizedDescription)),
                     isConfidential: false
                 )
             }
@@ -5551,10 +5559,10 @@ class CellularDataController {
                     text: "Firmware Update Info: \n\(firmwareUpdateInfo)",
                     isConfidential: false
                 )
-            } catch {
+            } catch let error as NSError {
                 return InfoItem(
                     id: CoreTelephonyRAWItemID.firmwareUpdateInfo,
-                    text: "Firmware Update Info: \(NSLocalizedString("NoPermission", comment: ""))",
+                    text: "Firmware Update Info: \(String.localizedStringWithFormat(NSLocalizedString("ErrorWithCodeReason", comment: ""), error.code ,error.localizedDescription))",
                     isConfidential: false
                 )
             }

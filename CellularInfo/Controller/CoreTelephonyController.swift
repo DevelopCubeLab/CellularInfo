@@ -131,13 +131,25 @@ class CoreTelephonyController : NSObject, CoreTelephonyClientDataDelegateInterna
     }
     
     /// 获取设备的信息
+    /// 最低支持iOS 15.0
     /// key    device-type
     /// value  iPhone
     /// value  iPad
     /// key    eid
     /// value  890xxxxxxxxxxxxxx
+    /// 无EID设备 在iOS 26之前抛异常 错误代码 7 ErrorDomain=CTCellularPlanError Code=7 "The response was invalid"
+    /// 无EID设备 在iOS 26或以上系统版本会导致基带服务CommCenter崩溃 TODO *需要非CH/A设备的信息*
+    /// 无权限设备抛异常 错误代码 1 或错误代码 13
     @available(iOS 15.0, *)
     func getDeviceTypeInfo(timeout: TimeInterval = 3) -> [String: Any]? {
+        
+        if #available(iOS 26.0, *) { // 禁止iOS 26或以上系统访问 TODO *需要非CH/A设备信息* 无EID设备会导致基带服务崩溃 抽象的Bug
+            return nil
+        }
+        
+        if getDeviceEID() == nil { // 如果设备没有EID则会抛异常 因此需要拦截请求
+            return nil
+        }
         
         let sema = DispatchSemaphore(value: 0)
         var result: [String: Any]?
@@ -171,7 +183,7 @@ class CoreTelephonyController : NSObject, CoreTelephonyClientDataDelegateInterna
                 break
             }
         }
-        return nil
+        return .unspecified
         // fallback 这个可以被伪造
 //        return UIDevice.current.userInterfaceIdiom
     }
@@ -334,14 +346,15 @@ class CoreTelephonyController : NSObject, CoreTelephonyClientDataDelegateInterna
     }
     
     /// 双卡支持情况
-    /// CH/A版本的13 mini等 单卡  返回值 = 1
-    /// 单卡+esim机器            返回值 = 2
-    /// 魔改双卡槽 eSIM拆除（14pm）返回值 = 2
-    /// 双实体卡                 返回值 = 2
-    /// 纯单卡                   返回值 = 3
-    /// iPad蜂窝版               返回值 = 3
-    /// 基带服务重启中            返回值 = 4
-    /// 无权限                   返回值 = 0
+    /// CH/A版本的13 mini等 单卡             返回值 = 1
+    /// 单卡+esim机器                       返回值 = 2
+    /// 魔改双卡槽 eSIM拆除（14pm）           返回值 = 2
+    /// 双实体卡                            返回值 = 2
+    /// 纯单卡                              返回值 = 3
+    /// iPad蜂窝版                          返回值 = 3
+    /// 基带服务重启中                       返回值 = 4
+    /// iOS 27.2 iPhone11 硬件漏洞越狱       返回值 = 4
+    /// 无权限                              返回值 = 0
     /// 无权限抛异常 错误代码 13
     /// 模拟器/无蜂窝网络模块设备 错误代码 19
     func getDeviceDualSimCapability() throws -> Int64 {
@@ -483,6 +496,8 @@ class CoreTelephonyController : NSObject, CoreTelephonyClientDataDelegateInterna
     
     /// 获取设备的蜂窝网络状态的实例
     /// 与 getDataStatus 类似 getDataStatus这个需要传context获取某个卡槽的
+    /// 无权限时抛异常 错误代码 13
+    /// 无SIM卡时抛异常 错误代码 35
     @available(iOS 13.0, *)
     func getDeviceDataStatus() throws -> CTDataStatus {
         return try coreTelephonyClient.getInternetDataStatusSync()
@@ -2129,7 +2144,7 @@ class CoreTelephonyController : NSObject, CoreTelephonyClientDataDelegateInterna
     /// 经过测试需要iOS 15.0+ limneos网站数据存在错误
     /// iOS 14.4的设备运行闪退
     /// 无权限时会抛异常 错误代码 13
-    /// 基带服务崩溃/重启时抛异常 错误代码 35
+    /// 基带服务崩溃/重启/无SIM卡时抛异常 错误代码 35
     /// 模拟器/无蜂窝网络模块设备抛异常 错误代码 19
     @available(iOS 15.0, *)
     func getDeviceTetheringStatusInfo() throws -> CTTetheringStatus {
@@ -2740,8 +2755,8 @@ class CoreTelephonyController : NSObject, CoreTelephonyClientDataDelegateInterna
     /// 返回值!=0时则为失败
     /// 关闭验证后仍然不允许刷入未经验证的IPCC
     /// TODO
-    func setVerifyCarrierBundles(enable: Bool) -> Bool {
-        return CTSettingSetVerifyCarrierBundles(enable) == 0
+    func setVerifyCarrierBundles(enable: Bool) -> Int32 {
+        return CTSettingSetVerifyCarrierBundles(enable)
     }
     
 }
